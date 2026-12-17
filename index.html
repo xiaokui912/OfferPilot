@@ -1,0 +1,250 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OfferPilot · 实习工作台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172641;background:#f4f6fa;font:14px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main,header{max-width:1200px;margin:auto;padding:22px 4%}header,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;background:white;max-width:none;padding:14px 5%;border-bottom:1px solid #e0e6ed}
+strong{font-size:21px;letter-spacing:-.6px}b,a{color:#315dd4}h1,h2,p{margin:0 0 9px}h1{font-size:28px}h2{font-size:18px}
+aside,article,dialog,.metrics{background:white;border:1px solid #e0e6ef;border-radius:15px;padding:20px;margin-bottom:14px}
+aside{align-self:start}.layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:22px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);padding:15px 0}.metrics div{text-align:center;border-right:1px solid #eef1f7}
+.metrics div:last-child{border:0}.metrics strong{display:block;font-size:26px}small,label,.muted{color:#5a6b84;font-size:13px}
+input,select,textarea,button{font:inherit;color:inherit;padding:8px 10px;border:1px solid #d8dfeb;border-radius:8px;background:white;max-width:100%}
+input:not([type=checkbox]),textarea,label select{width:100%}textarea{resize:vertical;display:block}label{display:block;margin:9px 0}
+button,summary{cursor:pointer;font-weight:600}button:hover{border-color:#345eef}button:disabled{opacity:.45}
+.primary{background:#315dd4;color:white;border-color:transparent}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.full{width:100%;margin-top:8px}summary{color:#315dd4;padding:8px 0}.tag{padding:3px 9px;border-radius:6px;background:#eff2f8;font-size:12px}
+.s0{color:#06785a;background:#e5f8ee}.s1{color:#935503;background:#fff3db}.s2{color:#ad3655;background:#ffeef2}
+article{overflow-wrap:anywhere}article .row{margin-bottom:8px}.push{margin-left:auto}.score{color:#315dd4;font-size:25px;font-weight:700}
+details{border-top:1px solid #edf0f5;margin-top:10px}pre{white-space:pre-wrap;font:inherit;background:#f6f8fc;padding:12px;border-radius:8px;max-height:320px;overflow:auto}
+dialog{margin:auto;width:570px;max-height:90vh}dialog::backdrop{background:#0d224760}
+#notice{margin:10px 0;color:#294b9c}#notice.error{color:#a32649}
+@media(max-width:760px){.layout{display:block}aside,article{padding:14px}main{padding:14px}h1{font-size:23px}.metrics{font-size:12px}}
+#plan {margin:10px 0 15px;overflow-wrap:anywhere}
+#plan .chip{background:#edf3ff;color:#244da6;border:none;font-size:13px;padding:5px 9px;margin:0 5px 5px 0}
+#plan label{background:#f5f8fb;padding:8px;border-radius:8px;margin:6px 0;cursor:pointer}
+#plan label:has(:checked){background:#edf8f5;color:#146654}
+#plan small{display:block;margin-left:24px}
+#plan input{accent-color:#137963}
+.toolgroup{display:grid;gap:8px;border-top:1px solid #e1e7f0;padding-top:14px;margin-top:16px;min-width:0}
+.toolgroup h3,.toolgroup label,.toolgroup button{margin:0}
+.toolgroup h3{font-size:15px}
+.toolgroup select{display:block;margin-top:4px}
+.toolgroup small{display:block;line-height:1.6;overflow-wrap:anywhere}
+.toolgroup button{white-space:normal;min-height:40px}
+aside{min-width:0}article pre{overflow-wrap:anywhere}
+#demoBar{background:#e6f5ee;color:#135c48;padding:14px 18px;border-radius:12px;margin-bottom:16px}
+.demo .toolgroup,.demo aside details,.demo button[onclick^="cloud"],.demo button[onclick^="ai("]{display:none}
+.matchbar{height:5px;background:#e9eff9;border-radius:3px;margin-bottom:12px;overflow:hidden}
+.matchbar div{height:100%;background:#4065c4}
+</style>
+<header><strong><b>◢</b> OfferPilot</strong><small>本机工作台　·　1.4</small></header>
+<main><div hidden id="demoBar">离线演示 · 仅使用虚构数据，下次启动重新生成。试着把 SQL 加进简历，再点“保存并重新匹配”。</div><div class="row"><h1>我的实习机会</h1><button class="push" onclick="get('modal').showModal()">＋ 录入岗位</button><button onclick="downloadCSV()">导出当前列表</button></div>
+<p class="muted">先核对工作条件，再比较简历。下方统计包含库中所有记录，样例均有标记。</p>
+<div id="counts" class="metrics"></div>
+<div class="layout"><aside>
+<form id="profile"><h2>求职档案</h2>
+<label>简历文本 · 初始为练习示例<textarea rows="5" name="resume"></textarea></label>
+<label><b>我的求职方向</b> · 用逗号分隔<input name="targets"></label>
+<div id="plan"><div id="chosen"></div><label><input type="checkbox" name="explore"> <strong style="font-size:14px">根据简历推荐其他方向</strong></label><div id="suggestions"></div></div>
+<label><input type="checkbox" name="intern"> 仅搜实习</label>
+<label><input type="checkbox" name="remote"> 只接受远程</label>
+<div class="fields"><label>办公国家<input name="country"></label><label>所在城市<input name="city"></label></div>
+<label>可到岗城市（接受到岗时）<input name="wanted" placeholder="成都，重庆"></label>
+<div class="fields"><label>每周最多小时<input type="number" min="1" max="168" name="hours"></label><label>每周最多天数<input type="number" min="1" max="7" name="days"></label></div>
+<label>可实习月数<input type="number" min="1" name="months" placeholder="空白表示不限"></label>
+<button class="full">保存并重新匹配</button></form>
+<div class="toolgroup">
+<h3>在线找岗位</h3>
+<label>招聘来源<select id="provider"><option value="all">全部 · 中文月帖和 Remotive</option><option value="weekly">中文 · 谁在招人</option><option value="remotive">海外 · Remotive</option></select></label>
+<button type="button" class="full primary" onclick="save('search')">保存并搜索</button>
+<small id="sourceHint">读取 GitHub 招聘月帖，在本机筛选。合帖可能包含多个岗位，请核对远程和实习条件。</small>
+</div>
+<div class="toolgroup">
+<h3>AI 辅助</h3>
+<button type="button" class="full" onclick="cloud()">DeepSeek · 生成搜索词</button>
+<small>可先编辑发送内容，确认后按 API 用量计费。</small>
+</div>
+<details><summary>本机 AI 设置</summary><label>Ollama 本地模型名称<input id="model" placeholder="填写已下载的模型"></label><small>仅点击单岗分析时向本机服务发送岗位和命中原句。请确保模型离线运行。</small></details>
+</aside>
+<section><div class="row"><select id="filter"><option value="">全部条件</option><option>满足</option><option>待确认</option><option>冲突</option></select>
+<select id="channel"><option value="">全部方向与历史</option><option id="current" hidden>本次搜索</option><option>指定</option><option>探索</option><option>手动</option><option>样例</option></select>
+<select aria-label="数据来源" id="origin"><option value="">全部数据源</option><option>周刊 · 谁在招人</option><option>Remotive</option><option>手动录入</option><option>虚构演示</option></select><select id="stage"></select><button id="clear" class="push" onclick="if(confirm('清除所有虚构样例及其跟踪记录？')) send({action:'clear'})">清除样例</button></div>
+<div id="notice" role="status"></div><div id="list"></div></section></div></main>
+<dialog id="modal"><form id="job"><div class="row"><h2>录入岗位</h2><button type="button" class="push" onclick="get('modal').close()">关闭</button></div>
+<div class="fields"><label>公司 *<input name="company" required></label><label>职位 *<input name="title" required></label></div>
+<label>来源链接<input name="url" type="url"></label><label>职责和要求原文 *<textarea required name="jd" rows="4"></textarea></label>
+<small>按原文填写条件，未知请留空。公司所在地不参与判断。</small>
+<div class="fields"><label>类型<select name="kind"><option value="">未知</option><option>实习</option><option>非实习</option></select></label>
+<label>方式<select name="mode"><option value="">未知</option><option>远程</option><option>混合</option><option>现场</option></select></label>
+<label>公司所在地<input name="company_city"></label><label>到岗城市<input name="city"></label>
+<label>远程范围<select name="scope"><option value="">未知</option><option>全球</option><option>全国</option><option>限城市</option></select></label>
+<label>远程限定国家<input name="country"></label><label>远程限定城市<input name="remote_cities"></label>
+<label>最低小时/周<input type="number" name="hours" min="1" max="168"></label><label>最低天/周<input type="number" name="days" min="1" max="7"></label>
+<label>最低月数<input type="number" name="months" min="1"></label><label>薪资<input name="salary"></label><label>截止日期<input type="date" name="deadline"></label></div>
+<button class="primary full">保存并分析</button><p id="err"></p></form></dialog>
+<dialog id="cloudBox" style="max-width:min(600px,92vw);max-height:90vh">
+<h2 id="cloudTitle"></h2>
+<p>仅向 api.deepseek.com 发送下框内容和任务指令，使用 deepseek-flash，按量计费。请先删去姓名、电话、邮箱及保密信息。</p>
+<textarea id="cloudText" rows="9" maxlength="12000" style="width:100%"></textarea>
+<label>DeepSeek API Key · 仅本次使用<input type="password" id="cloudKey" autocomplete="off" spellcheck="false" placeholder="只在本机窗口填写"></label>
+<button class="primary" id="cloudSend">确认发送并分析</button>
+<button onclick="get('cloudBox').close()">关闭</button>
+<pre id="cloudResult" style="white-space:pre-wrap"></pre>
+<button id="cloudApply" hidden>追加到目标方向</button></dialog>
+<script>
+function cloud(id){
+ const f=get('profile').elements, box=get('cloudBox'), out=get('cloudResult'), sendBtn=get('cloudSend'),apply=get('cloudApply')
+ const job=id==null?null:state.jobs.find(j=>j.id===id)
+ if(id!=null&&!job)return
+ get('cloudTitle').textContent=job?'DeepSeek · 单岗分析（已保存档案）':'DeepSeek · 生成搜索词'
+ get('cloudText').value=job?JSON.stringify({岗位:job.title,正文:job.jd,简历证据:job.hits,未匹配:job.missing,条件:job.checks},null,2):'目标方向：'+f.targets.value+'\n技能与经历（可选，请填写脱敏摘要）：'
+ out.textContent='';apply.hidden=true;get('cloudKey').value=''
+ box.onclose=()=>{get('cloudKey').value='';get('cloudText').value='';out.textContent=''}
+ box.showModal()
+ sendBtn.onclick=async()=>{
+  const key=get('cloudKey').value.trim()
+  if(!key){out.textContent='请先填写密钥';return}
+  const text=get('cloudText').value
+  get('cloudKey').value='';sendBtn.disabled=true;apply.hidden=true;out.textContent='正在分析…'
+  const current=sendBtn.onclick
+  try{
+   const r=await api({action:'deepseek',task:job?'job':'plan',text,key})
+   if(!box.open||current!==sendBtn.onclick)return
+   out.textContent=r.answer
+   if(!job){apply.hidden=false;apply.onclick=()=>{f.targets.value=[f.targets.value,r.answer].filter(Boolean).join(', ');box.close();f.targets.focus();preview()}}
+  }catch(e){if(box.open&&current===sendBtn.onclick)out.textContent=e.message}
+  finally{sendBtn.disabled=false}
+ }
+}
+
+const get=id=>document.getElementById(id), esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const stages=['待考虑','收藏','已投递','面试','Offer','未通过','放弃'], labels=['满足','待确认','冲突']
+const options=(values,value)=>values.map(x=>'<option '+(x===value?'selected':'')+'>'+x+'</option>').join('')
+get('stage').innerHTML='<option value="">全部进度</option>'+options(stages)
+let state, visible=[],current=[]
+function region(j){return j.region||[j.city,j.scope,j.country,j.remote_cities].filter(Boolean).join(' / ')||'地区待确认'}
+function render(){
+ const jobs=state.jobs
+ get('counts').innerHTML=['岗位总数',...labels].map((x,i)=>'<div>'+x+'<strong>'+(i?jobs.filter(j=>j.status===x).length:jobs.length)+'</strong></div>').join('')
+ get('clear').hidden=!jobs.some(j=>j.channel==='样例')
+
+ visible=jobs.filter(j=>[['filter','status'],['stage','stage'],['channel','channel'],['origin','source']].every(([id,k])=>!get(id).value||get(id).value===j[k]||(id==='channel'&&get(id).value==='本次搜索'&&current.includes(j.url))))
+ get('list').innerHTML=visible.map(j=>`
+ <article><div class="row"><span class="tag s${labels.indexOf(j.status)}">${j.status}</span><span class="tag">${esc(j.source)} · ${esc(j.role||j.channel)}</span><small>${esc(j.stage)}</small><span class="push score">${j.score??'—'} <small>/ 100</small></span></div>
+ <h2>${esc(j.title)}</h2>${j.source==='周刊 · 谁在招人'?'<p class="muted">招聘线索 · 按整条评论评分，可能包含多个岗位。请打开原文核实。</p>':''}<p>${esc([j.company,j.mode||'方式待确认',region(j),j.salary||'薪资未披露'].join('　·　'))}</p>
+ <p class="muted">${esc(j.checks.filter(c=>c[0]!=='满足').map(c=>c[1]).join('，')||'已检查的条件均符合')}　${j.url?'<a target="_blank" rel="noopener noreferrer" href="'+esc(j.url)+'">查看原文 ↗</a>':''}</p>
+ <div class="row">简历提及　${Object.keys(j.hits).map(x=>'<span class="tag s0">'+esc(x)+'</span>').join('')||'—'}</div>
+ <div class="row">待核实　　${j.missing.map(x=>'<span class="tag">'+esc(x)+'</span>').join('')||'—'}</div>
+ <details><summary>匹配依据与简历建议</summary>
+ ${j.checks.map(([s,t])=>'<p>'+esc(s+' · '+t)+'</p>').join('')}
+ <div class="matchbar"><div style="width:${j.coverage??0}%"></div></div>
+ <small>${j.coverage==null?'未识别到技能词，不评分。':'技能覆盖 '+Object.keys(j.hits).length+'/'+(Object.keys(j.hits).length+j.missing.length)+'（'+j.coverage+'%）。'}技能词覆盖占 75%，文本相似度（${j.similarity}%）占 25%。分数不代表录用概率。</small>
+ <pre>${esc([...new Set(Object.values(j.hits))].join('\n')||'暂无对应原句')}</pre>
+ ${j.advice.map(t=>'<p>'+esc(t)+'</p>').join('')}
+ <button type="button" onclick="cloud(${j.id})">DeepSeek · 分析此岗位</button> <button onclick="ai(${j.id})">本机 AI 分析</button><div id="ai${j.id}"></div></details>
+ <details><summary>岗位原文与时间</summary>${esc('公司所在地 '+(j.company_city||'未知')+' · 发布 '+(j.published||'未知')+' · 截止 '+(j.deadline||'未知'))}
+ <pre>${esc(j.jd)}</pre></details>
+ <details><summary>投递跟踪 ${esc(j.interview?.replace('T',' '))}</summary><form onsubmit="track(event,${j.id})">
+ <div class="fields"><label>进度<select name="stage">${options(stages,j.stage)}</select></label><label>面试时间<input type="datetime-local" name="interview" value="${esc(j.interview)}"></label></div>
+ <label>备注<input name="note" value="${esc(j.note)}"></label><label>匹配反馈<select name="feedback">${options(['','合适','误判','不确定'],j.feedback)}</select></label><button>保存进度</button></form></details></article>`).join('')||'<article>当前筛选没有岗位。可切回全部方向与历史、修改方向或手动录入。</article>'
+}
+for(const id of ['filter','stage','channel','origin'])get(id).onchange=render
+async function api(data){
+ const r=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})
+ const out=await r.json()
+ if(out.error)throw Error(out.error)
+ return out
+}
+async function send(data){
+ let msg=get('notice')
+ msg.className=''; msg.textContent='处理中…'
+ document.querySelectorAll('button').forEach(b=>b.disabled=true)
+ try{
+ state=await api(data)
+ if(state.current) get('origin').value=''
+ if(state.demo){
+  get('demoBar').hidden=false
+  document.body.classList.add('demo')
+ }
+ if(data.action==='load'){excluded=new Set(state.profile.excluded||[])}
+ if(data.action==='load')for(const [key,value] of Object.entries(state.profile)){
+ let f=get('profile').elements[key];if(!f)continue;if(f.type==='checkbox')f.checked=value;else f.value=value
+ }
+ if(data.action==='load')preview()
+ if(data.action==='add'){get('modal').close();get('job').reset();get('err').textContent=''}
+ if(['add','search'].includes(data.action))for(const id of ['filter','stage','channel','origin'])get(id).value=''
+ if(state.current){current=state.current;get('current').hidden=false;get('channel').value='本次搜索'}
+ msg.textContent=state.message||(data.action==='save'?'已保存求职档案':'')
+ render()
+ }catch(e){msg.className='error';msg.textContent=e.message;get('err').textContent=e.message}
+ finally{document.querySelectorAll('button').forEach(b=>b.disabled=false)}
+}
+let excluded=new Set(),revision=0
+const formFields=get('profile').elements
+function preview(){
+ const version=++revision
+ const names=formFields.targets.value.split(/[,，、\n]/).map(x=>x.trim()).filter(Boolean)
+ const chips=get('chosen'),box=get('suggestions')
+ chips.replaceChildren()
+ for(const [index,name] of names.entries()){
+   const btn=document.createElement('button')
+   btn.type='button';btn.className='chip';btn.textContent=name+' ×';btn.title='移除 '+name
+   btn.onclick=()=>{names.splice(index,1);formFields.targets.value=names.join(', ');preview()}
+   chips.append(btn)
+ }
+ box.replaceChildren()
+ if(!formFields.explore.checked)return
+ box.textContent='正在本机匹配…'
+ setTimeout(async()=>{
+   if(version!==revision)return
+   try{
+    const profile={targets:formFields.targets.value,resume:formFields.resume.value,explore:true,remote:true}
+    const {plan}=await api({action:'preview',profile})
+    if(version!==revision)return
+    box.replaceChildren()
+    const rows=plan.filter(x=>x.source==='探索')
+    if(!rows.length){box.textContent='暂无额外推荐。可手动填写上方方向。';return}
+    for(const row of rows){
+      const role=row.query.replace(/ 远程 实习$/,'')
+      const label=document.createElement('label'),cb=document.createElement('input'),reason=document.createElement('small')
+      cb.type='checkbox';cb.checked=!excluded.has(role)
+      cb.onchange=()=>{if(cb.checked)excluded.delete(role);else excluded.add(role)}
+      reason.textContent='简历提到 '+row.evidence.join(' 和 ')
+      label.append(cb,' '+role,reason);box.append(label)
+    }
+    const hint=document.createElement('div');hint.className='muted';hint.textContent='只搜索勾选的推荐方向。点击下方保存后记住选择。';box.append(hint)
+   }catch(e){if(version===revision)box.textContent='无法预览，请确认已启动 1.2 服务。'}
+ },180)
+}
+for(const name of ['targets','resume','explore'])formFields[name].addEventListener('input',preview)
+function save(action){
+ const f=get('profile');if(!f.reportValidity())return
+ let profile=Object.fromEntries(new FormData(f))
+ for(const key of ['remote','intern','explore'])profile[key]=f.elements[key].checked
+ profile.excluded=Array.from(excluded)
+ send({action,profile,provider:get('provider').value})
+}
+get('profile').onsubmit=e=>{e.preventDefault();save('save')}
+get('job').onsubmit=e=>{e.preventDefault();send({action:'add',job:Object.fromEntries(new FormData(e.target))})}
+function track(e,id){e.preventDefault();send({action:'track',id,...Object.fromEntries(new FormData(e.target))})}
+async function ai(id){
+ const output=get('ai'+id),model=get('model').value.trim()
+ if(!model){output.textContent='请先在本机 AI 设置中填写模型名称。';return}
+ output.innerHTML='<pre>本机分析中…</pre>'
+ try{output.firstChild.textContent=await api({action:'ai',id,model}).then(r=>r.answer)}
+ catch(e){output.textContent=e.message}
+}
+function downloadCSV(){
+ const rows=[['公司','职位','工作方式','地区','薪资','截止','条件','依据','匹配分','待核实技能','进度','面试时间','备注','反馈','来源','链接','岗位原文'],
+ ...visible.map(j=>[j.company,j.title,j.mode,region(j),j.salary,j.deadline,j.status,j.checks.map(x=>x.join(' ')).join(' / '),j.score,j.missing.join(' '),j.stage,j.interview,j.note,j.feedback,j.source,j.url,j.jd])]
+ const cell=v=>'"'+String(v??'').replace(/^(?=\s*[=+@-])/,"'").replaceAll('"','""')+'"'
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'}))
+ a.download='OfferPilot.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+const weeklyHint=get('sourceHint').textContent
+get('provider').onchange=()=>{get('sourceHint').textContent=get('provider').value==='all'?'同时查询两处公开来源，简历在本机匹配。单个来源失败仍会显示其他结果。':get('provider').value==='weekly'?weeklyHint:'仅获取公开远程岗位，优先使用英文关键词。数据约延迟 24 小时。'}
+get('provider').onchange()
+send({action:'load'})
+</script></html>
